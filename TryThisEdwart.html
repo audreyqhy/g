@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tic-Tac-Toe (Mobile)</title>
+  <style>
+    :root { --bg:#0f172a; --card:#111827; --grid:#1f2937; --text:#e5e7eb; --accent:#38bdf8; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 16px;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      display: grid; place-items: center; min-height: 100vh;
+    }
+    .wrap {
+      width: min(92vw, 480px);
+      background: var(--card);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    h1 { margin: 0 0 8px 0; font-size: 1.2rem; font-weight: 600; opacity: .9; }
+    .status { margin: 6px 0 14px; font-size: 1rem; color: #cbd5e1; min-height: 1.4em; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      background: transparent;
+    }
+    button.cell {
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      border: 2px solid var(--grid);
+      background: #0b1220;
+      color: var(--text);
+      font-size: clamp(32px, 10vw, 56px);
+      font-weight: 700;
+      border-radius: 14px;
+      display: grid; place-items: center;
+      transition: transform .05s ease, background .15s ease, border-color .15s ease;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button.cell:active { transform: scale(.98); }
+    button.cell:disabled { opacity: .9; }
+    .controls { margin-top: 14px; display: flex; gap: 10px; }
+    .btn {
+      flex: 1;
+      padding: 12px 14px;
+      font-size: 1rem;
+      background: var(--accent);
+      color: #05131a;
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+    }
+    .btn.secondary {
+      background: #334155; color: #e2e8f0;
+    }
+    footer { margin-top: 10px; font-size: .8rem; color: #94a3b8; text-align:center; }
+    a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Tic-Tac-Toe</h1>
+    <div class="status" id="status">Your turn (X)</div>
+    <div class="grid" id="grid"></div>
+    <div class="controls">
+      <button class="btn" id="new">New Game</button>
+      <button class="btn secondary" id="swap">Swap First</button>
+    </div>
+    <footer>Plays offline. Share this file or host it anywhere.</footer>
+  </div>
+
+  <script>
+    const human = "X", ai = "O";
+    let board = Array(9).fill(""), humanStarts = true;
+    const grid = document.getElementById("grid");
+    const status = document.getElementById("status");
+    const newBtn = document.getElementById("new");
+    const swapBtn = document.getElementById("swap");
+
+    const cells = [];
+    for (let i = 0; i < 9; i++) {
+      const b = document.createElement("button");
+      b.className = "cell";
+      b.addEventListener("click", () => onClick(i));
+      grid.appendChild(b);
+      cells.push(b);
+    }
+
+    function render() {
+      for (let i = 0; i < 9; i++) {
+        cells[i].textContent = board[i];
+        cells[i].disabled = !!board[i] || winner(board) || full(board);
+      }
+    }
+
+    function onClick(i) {
+      if (board[i] || winner(board)) return;
+      board[i] = human; render();
+      const w = winner(board);
+      if (w) return end(w === human ? "You win! 🎉" : "Computer wins!");
+      if (full(board)) return end("Draw.");
+      status.textContent = "Computer thinking...";
+      setTimeout(aiMove, 120);
+    }
+
+    function aiMove() {
+      const [_, move] = minimax(board, ai);
+      if (move !== null && board[move] === "") {
+        board[move] = ai; render();
+      }
+      const w = winner(board);
+      if (w) return end(w === human ? "You win! 🎉" : "Computer wins!");
+      if (full(board)) return end("Draw.");
+      status.textContent = "Your turn (X)";
+    }
+
+    function end(msg) {
+      status.textContent = msg;
+      for (let i = 0; i < 9; i++) { if (!board[i]) cells[i].disabled = true; }
+    }
+
+    function reset() {
+      board = Array(9).fill("");
+      status.textContent = "Your turn (X)";
+      render();
+      if (!humanStarts) {
+        status.textContent = "Computer thinking...";
+        setTimeout(aiMove, 100);
+      }
+    }
+
+    newBtn.addEventListener("click", reset);
+    swapBtn.addEventListener("click", () => {
+      humanStarts = !humanStarts;
+      reset();
+    });
+
+    function lines(b) {
+      return [
+        [b[0], b[1], b[2]], [b[3], b[4], b[5]], [b[6], b[7], b[8]],  
+        [b[0], b[3], b[6]], [b[1], b[4], b[7]], [b[2], b[5], b[8]], 
+        [b[0], b[4], b[8]], [b[2], b[4], b[6]]  
+      ];
+    }
+    function winner(b) {
+      for (const [a, c, d] of [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]) {
+        if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a];
+      }
+      return null;
+    }
+    function full(b) { return b.every(x => x); }
+    function moves(b) { return b.map((x,i)=> x?null:i).filter(i=>i!==null); }
+
+    function minimax(b, player) {
+      const w = winner(b);
+      if (w === human) return [-1, null];
+      if (w === ai) return [1, null];
+      if (full(b)) return [0, null];
+
+      if (player === ai) {
+        let best = [-2, null];
+        for (const i of moves(b)) {
+          b[i] = ai;
+          const score = minimax(b, human)[0];
+          b[i] = "";
+          if (score > best[0]) best = [score, i];
+        }
+        return best;
+      } else {
+        let best = [2, null];
+        for (const i of moves(b)) {
+          b[i] = human;
+          const score = minimax(b, ai)[0];
+          b[i] = "";
+          if (score < best[0]) best = [score, i];
+        }
+        return best;
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
